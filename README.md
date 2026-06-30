@@ -2,19 +2,9 @@
 
 Web dashboards that parse **STC Unified Quarterly Audit** PDF reports, extract the findings, store them in PostgreSQL, and present them in an editable, filterable table that can be exported to Excel.
 
-There are two report types — **Routing Devices Audit** and **Security/Switching Audit** — and the current app serves **both** behind one shared navigation.
+There are two report types — **Routing Devices Audit** and **Security/Switching Audit** — and the app serves **both** behind one shared navigation.
 
----
-
-## Apps in this repo
-
-| Folder | Purpose | Status |
-|---|---|---|
-| **`unified-dashboard-app/`** | One service hosting **both** dashboards behind a shared nav. | **Current / deployed** |
-| `audit-dashboard-app/` | Standalone Routing audit dashboard. | Predecessor (kept for reference) |
-| `security-dashbord-app/` | Standalone Security audit dashboard. | Predecessor (kept for reference) |
-
-All three share the same structure, columns, and API. New work should go in **`unified-dashboard-app/`**.
+The app lives in **`unified-dashboard-app/`**. Both dashboards share the same structure, columns, and API; they differ only in their parser and DB tables.
 
 ---
 
