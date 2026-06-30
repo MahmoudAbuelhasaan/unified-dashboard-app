@@ -1,0 +1,27 @@
+{
+  "file": "STC Unified Security Audit Report - April 2026 Ver1.pdf",
+  "fields": {
+    "Generated For": "Saudi Telecom Company",
+    "Deliverable": "STC Network Unified Quarterly Audit Report",
+    "Domains": "Security & Switching",
+    "Generated On": "May 10, 26",
+    "Version": "1.0"
+  },
+  "document_control": [
+    {
+      "Version": "1.0",
+      "Date Issued": "15-Apr-2026",
+      "Status": "Draft",
+      "Author": "HPE Juniper TSS Team",
+      "Reason for Change": "Initial Draft Issued"
+    },
+    {
+      "Version": "1.1",
+      "Date Issued": "10-May-2026",
+      "Status": "First Release",
+      "Author": "HPE Juniper TSS Team",
+      "Reason for Change": "First Official release"
+    }
+  ],
+  "reviewers": []
+}

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Edit Finding — PDF Security Audit Dashboard">
+    <title>Edit Finding — Security Audit Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header id="app-header">
+        <div class="header-left">
+            <a href="/" class="back-link" title="Back to dashboard">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </a>
+            <div class="logo">
+                <img src="/static/coap1.png" alt="Logo" class="logo-img">
+            </div>
+            <h1>Edit Finding</h1>
+        </div>
+        <div class="header-right">
+            <span class="badge" id="finding-id-badge">—</span>
+        </div>
+    </header>
+
+    <main class="edit-main">
+        <div class="glass-card edit-card">
+            <div class="edit-card-header">
+                <h2>Finding Details</h2>
+                <div class="edit-card-actions">
+                    <button class="btn btn-danger" id="btn-delete" onclick="deleteFinding()">
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                            <path d="M2 4h10M5 4V3a1 1 0 011-1h2a1 1 0 011 1v1M9 7v4M5 7v4M3 4l.7 7.3a1 1 0 001 .7h4.6a1 1 0 001-.7L11 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Delete
+                    </button>
+                </div>
+            </div>
+
+            <form id="edit-form" onsubmit="saveFinding(event)">
+                <!-- Parsed Fields Section -->
+                <div class="form-section">
+                    <div class="form-section-title">Parsed from PDF</div>
+
+                    <div class="form-row">
+                        <label for="field-vendor">Vendor</label>
+                        <input type="text" id="field-vendor" name="vendor">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-domain">Domain</label>
+                        <input type="text" id="field-domain" name="domain">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-category">Category</label>
+                        <input type="text" id="field-category" name="category">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-lcs_recommendation">LCS Recommendation Provided</label>
+                        <input type="text" id="field-lcs_recommendation" name="lcs_recommendation">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-action_required">Action Required</label>
+                        <select id="field-action_required" name="action_required">
+                            <option value="">-- Choose --</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Editable Fields Section -->
+                <div class="form-section">
+                    <div class="form-section-title">Tracking Information</div>
+
+                    <div class="form-row">
+                        <label for="field-total_nodes_impacted">Total Nodes / Components Impacted</label>
+                        <input type="text" id="field-total_nodes_impacted" name="total_nodes_impacted">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-percentage_progress">Percentage / Progress</label>
+                        <input type="text" id="field-percentage_progress" name="percentage_progress">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-percent_complete">% Complete</label>
+                        <input type="text" id="field-percent_complete" name="percent_complete">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-delivered_on">Delivered On</label>
+                        <input type="text" id="field-delivered_on" name="delivered_on">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-completion_date">Completetion Date</label>
+                        <input type="text" id="field-completion_date" name="completion_date">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-pending_with">Pending with</label>
+                        <input type="text" id="field-pending_with" name="pending_with">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="field-comment">Comment</label>
+                        <textarea id="field-comment" name="comment" rows="4"></textarea>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="btn-save">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Save Changes
+                    </button>
+                    <a href="/" class="btn btn-ghost">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Toast container -->
+    <div id="toast-container"></div>
+
+    <script>
+        const API = '';
+        const findingId = window.location.pathname.split('/').pop();
+
+        document.addEventListener('DOMContentLoaded', loadFinding);
+
+        async function loadFinding() {
+            try {
+                const res = await fetch(`${API}/api/findings/${findingId}`);
+                if (!res.ok) throw new Error('Finding not found');
+                const data = await res.json();
+
+                document.getElementById('finding-id-badge').textContent = `#${data.id}`;
+                document.title = `Edit: ${data.lcs_recommendation || 'Finding'} — Security Audit Dashboard`;
+
+                // Fill all fields
+                const fields = [
+                    'vendor', 'domain', 'category', 'lcs_recommendation', 'action_required',
+                    'total_nodes_impacted', 'percentage_progress', 'percent_complete',
+                    'delivered_on', 'completion_date', 'pending_with', 'comment'
+                ];
+                fields.forEach(f => {
+                    const el = document.getElementById(`field-${f}`);
+                    if (el) el.value = data[f] || '';
+                });
+            } catch (err) {
+                showToast('Finding not found', 'error');
+                setTimeout(() => window.location.href = '/', 1500);
+            }
+        }
+
+        async function saveFinding(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-save');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Saving...';
+
+            const form = document.getElementById('edit-form');
+            const formData = new FormData(form);
+            const body = {};
+            formData.forEach((val, key) => body[key] = val);
+
+            try {
+                const res = await fetch(`${API}/api/findings/${findingId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                if (!res.ok) throw new Error('Save failed');
+                showToast('Changes saved successfully', 'success');
+                btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg> Saved!`;
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg> Save Changes`;
+                }, 1500);
+            } catch (err) {
+                showToast('Failed to save changes', 'error');
+                btn.disabled = false;
+                btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg> Save Changes`;
+            }
+        }
+
+        async function deleteFinding() {
+            if (!confirm('Delete this finding permanently?')) return;
+            try {
+                await fetch(`${API}/api/findings/${findingId}`, { method: 'DELETE' });
+                showToast('Finding deleted', 'info');
+                setTimeout(() => window.location.href = '/', 800);
+            } catch (err) {
+                showToast('Failed to delete', 'error');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('fade-out');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
