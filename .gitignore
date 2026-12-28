@@ -23,9 +23,23 @@ venv/
 *.sqlite
 *.sqlite3
 
-# PDFs and uploaded files (sensitive audit reports)
+# Reports, documents and uploaded files (sensitive audit data)
 *.pdf
 *.xlsx
+*.xlsm
+*.xls
+*.docx
+*.csv
+*.rar
+*.zip
+*.7z
+/Q4-2026 HC Engineering Reports/
+/get_device_ip_ISD.html
+
+# Script outputs and text dumps
+/output_*.json
+*.txt
+!requirements.txt
 
 # OS
 .DS_Store

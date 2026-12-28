@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    __HEAD__
+    <title>__TITLE__ · TSS Audit</title>
+</head>
+<body>
+__SHELL_OPEN__
+    <div class="pagehead">
+        <div>
+            <div class="eyebrow">__SUBTITLE__</div>
+            <h1>__TITLE__</h1>
+        </div>
+        <div class="row">
+            <button id="btn-export" class="btn primary" type="button">⤓ Download Excel</button>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- Upload: risk details Excel + compressed reports -->
+        <section class="card span4" aria-labelledby="upload-title">
+            <h2 id="upload-title">Upload reports</h2>
+            <div class="drop-zone" data-kind="risk" role="button" tabindex="0" style="padding:14px 16px">
+                <strong>1. Risk details Excel</strong>
+                <div data-name style="overflow-wrap:anywhere">Drop or browse (.xlsx)</div>
+            </div>
+            <input type="file" id="risk-input" accept=".xlsx,.xlsm" hidden>
+            <div class="drop-zone" data-kind="archive" role="button" tabindex="0" style="padding:14px 16px;margin-top:8px">
+                <strong>2. Engineering reports</strong>
+                <div data-name style="overflow-wrap:anywhere">Drop or browse (.rar, .zip, .7z)</div>
+            </div>
+            <input type="file" id="archive-input" accept=".rar,.zip,.7z,.tar,.tgz,.gz" hidden>
+            <button id="btn-upload" class="btn primary" type="button" style="margin-top:12px" disabled>⇪ Upload and match</button>
+            <div id="upload-progress" hidden style="margin-top:12px">
+                <div class="progress"><span id="progress-fill" style="width:0%"></span></div>
+                <p id="upload-status" class="muted" style="margin:8px 0 0" aria-live="polite">Uploading…</p>
+            </div>
+        </section>
+
+        <!-- Uploaded files -->
+        <section class="card span8" aria-labelledby="files-title">
+            <div class="grid-toolbar">
+                <h2 id="files-title">Uploaded files</h2>
+                <button id="btn-show-all" class="btn sm" type="button">Show all findings</button>
+            </div>
+            <div class="files-scroll">
+                <table class="files-table">
+                    <thead><tr><th>File</th><th>Findings</th><th>Uploaded</th><th aria-label="Actions"></th></tr></thead>
+                    <tbody id="uploads-container">
+                        <tr><td colspan="4"><div class="skeleton"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- Completion per domain -->
+    <div id="section-progress" class="grid sectiongap" aria-label="Completion by domain"></div>
+
+    <!-- Findings grid -->
+    <section class="card sectiongap" aria-labelledby="table-title">
+        <div class="grid-toolbar">
+            <div class="row">
+                <h2 id="table-title">All findings</h2>
+                <span class="badge info" id="total-count">0 findings</span>
+            </div>
+            <button id="btn-clear-filters" class="btn sm ghost" type="button">Clear filters</button>
+        </div>
+
+        <div id="bulk-edit-bar" class="bulk-bar" hidden>
+            <strong id="bulk-selected-count">0 selected</strong>
+            <label class="muted" for="bulk-field">Set</label>
+            <select id="bulk-field" class="select-field">
+                <option value="">Choose column…</option>
+                <option value="category">Category</option>
+                <option value="task_description">Description of the Task</option>
+                <option value="vendor_recommendation">Vendor Recommendation</option>
+                <option value="verification_cli">Suggested Verification CLI</option>
+                <option value="total_nodes_impacted">Total Nodes</option>
+                <option value="delivered_on">Delivered On</option>
+                <option value="completion_date">Completetion Date</option>
+                <option value="pending_with">Pending with</option>
+                <option value="comment">Comment</option>
+                <option value="owner">Owner</option>
+            </select>
+            <label class="muted" for="bulk-value">to</label>
+            <input type="text" id="bulk-value" class="search" placeholder="Value">
+            <button class="btn primary sm" type="button" onclick="applyBulkEdit()">Apply to selected</button>
+            <button class="btn ghost sm" type="button" onclick="clearSelection()">Cancel</button>
+        </div>
+
+        <div class="grid-scroll">
+            <table id="findings-table" class="advanced-grid">
+                <thead><tr class="head-row"></tr></thead>
+                <tbody id="findings-body">
+                    <tr><td colspan="23"><div class="skeleton"></div><div class="skeleton"></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+__SHELL_CLOSE__
+
+    <script>
+        window.API_BASE = "__API_BASE__";
+        window.SECTION_BASE = "__SECTION_BASE__";
+        // Options read by the shared app.js
+        window.KPI_FIELD = "domain";
+        window.FILE_LABEL = "Excel";
+        window.UPLOAD_HINT = "Upload the risk details Excel and the engineering reports";
+    </script>
+    <script src="/static/app.js"></script>
+    <script src="/static/huawei.js"></script>
+</body>
+</html>

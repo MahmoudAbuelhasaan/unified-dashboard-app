@@ -1,31 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="STC Unified Dashboards — choose a dashboard">
-    <title>STC Unified Dashboards</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/style.css">
+    __HEAD__
+    <title>TSS Audit · COAP</title>
 </head>
 <body>
-    <header id="app-header">
-        <div class="header-left">
-            <a href="/" class="logo" title="Home">
-                <img src="/static/coap1.png" alt="Logo" class="logo-img">
-            </a>
-            <h1>Unified Dashboards</h1>
-            <nav class="main-nav">__NAV__</nav>
+__SHELL_OPEN__
+    <div class="pagehead">
+        <div>
+            <div class="eyebrow">TSS Audit</div>
+            <h1>Choose a dashboard</h1>
+            <p class="muted" style="margin:0">Each dashboard parses its own audit report and keeps its own findings.</p>
         </div>
-    </header>
-
-    <main class="landing-main">
-        <h2 class="landing-heading">Choose a dashboard</h2>
-        <div class="landing-grid">
-            __CARDS__
-        </div>
-    </main>
+    </div>
+    <div class="grid">
+        __CARDS__
+    </div>
+__SHELL_CLOSE__
 </body>
 </html>

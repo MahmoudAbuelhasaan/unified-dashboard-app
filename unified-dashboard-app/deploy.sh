@@ -5,7 +5,8 @@ CONTAINER_NAME="unified-dashboard"
 IMAGE_NAME="docker.io/library/pdf-unified-dashboard:latest"
 COMPRESSED_FILE="pdf-unified-dashboard.tar.gz"
 TAR_FILE="pdf-unified-dashboard.tar"
-PORT="5050"
+HOST_PORT="5051"        # port published on the host
+CONTAINER_PORT="5051"   # port uvicorn listens on inside the image (Dockerfile CMD)
 
 echo "=========================================="
 echo " Deploying PDF Unified Dashboard "
@@ -28,13 +29,13 @@ sudo podman stop "$CONTAINER_NAME" 2>/dev/null
 sudo podman rm "$CONTAINER_NAME" 2>/dev/null
 
 # 3. Run new container
-echo "[3/4] Starting new container ($CONTAINER_NAME) on port $PORT..."
+echo "[3/4] Starting new container ($CONTAINER_NAME) on port $HOST_PORT..."
 sudo podman run -d \
     --name "$CONTAINER_NAME" \
     --restart unless-stopped \
     -e http_proxy="" -e https_proxy="" -e HTTP_PROXY="" -e HTTPS_PROXY="" \
     -e DEV_MODE=false \
-    -p "$PORT:$PORT" \
+    -p "$HOST_PORT:$CONTAINER_PORT" \
     "$IMAGE_NAME"
 
 # 4. Verify
@@ -42,7 +43,7 @@ echo "[4/4] Verifying container is running..."
 if sudo podman ps | grep -q "$CONTAINER_NAME"; then
     echo "=========================================="
     echo "✅ Deployment successful!"
-    echo "App is running at: http://localhost:$PORT"
+    echo "App is running at: http://localhost:$HOST_PORT"
     echo "=========================================="
 else
     echo "=========================================="

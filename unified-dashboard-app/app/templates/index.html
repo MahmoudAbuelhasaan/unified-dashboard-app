@@ -1,135 +1,100 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="__TITLE__ Dashboard — Upload, parse, and manage audit findings">
-    <title>__TITLE__ Dashboard</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/style.css">
+    __HEAD__
+    <title>__TITLE__ · TSS Audit</title>
 </head>
 <body>
-    <!-- Header -->
-    <header id="app-header">
-        <div class="header-left">
-            <a href="/" class="logo" title="Home">
-                <img src="/static/coap1.png" alt="Logo" class="logo-img">
-            </a>
+__SHELL_OPEN__
+    <div class="pagehead">
+        <div>
+            <div class="eyebrow">__SUBTITLE__</div>
             <h1>__TITLE__</h1>
-            <nav class="main-nav">__NAV__</nav>
         </div>
-        <div class="header-right">
-            <span class="badge" id="total-count">0 findings</span>
+        <div class="row">
+            <button id="btn-ai" class="btn" type="button"
+                    title="Fill Description, Vendor Recommendation and Verification CLI for findings that are missing them">✦ Run AI analysis</button>
+            <button id="btn-export" class="btn primary" type="button">⤓ Download Excel</button>
         </div>
-    </header>
+    </div>
 
-    <main id="app-main">
-        <!-- Top Section: Upload + Files side by side -->
-        <section class="top-section">
-            <div class="glass-card upload-card">
-                <h2>Upload Report</h2>
-                <div id="drop-zone" class="drop-zone">
-                    <svg class="drop-icon" width="40" height="40" viewBox="0 0 48 48" fill="none">
-                        <path d="M24 32V16m0 0l-6 6m6-6l6 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path d="M40 30c2.2-1.7 4-4.5 4-7.6 0-5.5-4.5-10-10-10-.5 0-1 0-1.5.1C30.4 7.5 27.4 4 23.5 4 18.8 4 15 7.8 15 12.5c0 .5 0 1 .1 1.5C10.5 14.8 7 18.7 7 23.5 7 28.7 11.1 33 16.2 33H24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <p>Drop PDF here or <strong>click to browse</strong></p>
-                    <input type="file" id="file-input" accept=".pdf" hidden>
-                </div>
-                <div id="upload-progress" class="upload-progress hidden">
-                    <div class="progress-bar">
-                        <div class="progress-fill" id="progress-fill"></div>
-                    </div>
-                    <p id="upload-status">Uploading...</p>
-                </div>
+    <div class="grid">
+        <!-- Upload -->
+        <section class="card span4" aria-labelledby="upload-title">
+            <h2 id="upload-title">Upload report</h2>
+            <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-describedby="drop-help">
+                <span class="drop-icon" aria-hidden="true">⇪</span>
+                <span id="drop-help">Drop a PDF here or <strong>browse</strong></span>
+                <input type="file" id="file-input" accept=".pdf" hidden>
             </div>
-
-            <div class="glass-card uploads-list">
-                <h2>Uploaded Files</h2>
-                <div id="uploads-container">
-                    <p class="empty-state">No files uploaded yet</p>
-                </div>
+            <div id="upload-progress" hidden style="margin-top:12px">
+                <div class="progress"><span id="progress-fill" style="width:0%"></span></div>
+                <p id="upload-status" class="muted" style="margin:8px 0 0">Uploading…</p>
             </div>
         </section>
 
-        <!-- Bottom Section: Full-width table -->
-        <section class="bottom-section">
-            <div class="glass-card table-card">
-                <div class="table-header">
-                    <h2 id="table-title">All Findings</h2>
-                    <div class="table-actions">
-                        <button id="btn-export" class="btn btn-primary btn-sm">
-                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                                <path d="M8 1v9m0 0l-3-3m3 3l3-3M2 13h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                            Download Excel
-                        </button>
-                        <button id="btn-show-all" class="btn btn-ghost">Show All</button>
-                    </div>
-                </div>
-                <div id="bulk-edit-bar" class="bulk-edit-bar hidden">
-                    <span id="bulk-selected-count">0 selected</span>
-                    <select id="bulk-field">
-                        <option value="">-- Choose column --</option>
-                        <option value="category">Category</option>
-                        <option value="action_required">Action Required</option>
-                        <option value="total_nodes_impacted">Total Nodes</option>
-                        <option value="percentage_progress">Progress</option>
-                        <option value="percent_complete">% Complete</option>
-                        <option value="delivered_on">Delivered On</option>
-                        <option value="completion_date">Completetion Date</option>
-                        <option value="pending_with">Pending with</option>
-                        <option value="comment">Comment</option>
-                    </select>
-                    <input type="text" id="bulk-value" placeholder="Enter value...">
-                    <button class="btn btn-primary btn-sm" onclick="applyBulkEdit()">Apply</button>
-                    <button class="btn btn-ghost btn-sm" onclick="clearSelection()">Cancel</button>
-                </div>
-                <div class="table-wrapper">
-                    <table id="findings-table">
-                        <thead>
-                            <tr>
-                                <th class="col-check"><input type="checkbox" id="select-all" onclick="toggleSelectAll(this)"></th>
-                                <th class="col-num">#</th>
-                                <th class="col-vendor">Vendor</th>
-                                <th class="col-domain">Domain</th>
-                                <th class="col-category">Category</th>
-                                <th class="col-lcs">LCS Recommendation Provided</th>
-                                <th class="col-severity">Severity</th>
-                                <th class="col-action">Action Required</th>
-                                <th class="col-nodes">Total Nodes / Components Impacted</th>
-                                <th class="col-progress">Percentage / Progress</th>
-                                <th class="col-complete">% Complete</th>
-                                <th class="col-delivered">Delivered On</th>
-                                <th class="col-completion">Completetion Date</th>
-                                <th class="col-pending">Pending with</th>
-                                <th class="col-comment">Comment</th>
-                                <th class="col-actions">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="findings-body">
-                            <tr class="empty-row">
-                                <td colspan="16">
-                                    <div class="empty-table-state">
-                                        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-                                            <rect x="8" y="12" width="48" height="40" rx="4" stroke="currentColor" stroke-width="2"/>
-                                            <path d="M8 24h48M24 24v28M40 24v28" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2"/>
-                                        </svg>
-                                        <p>Upload a PDF to see findings here</p>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+        <!-- Uploaded files -->
+        <section class="card span8" aria-labelledby="files-title">
+            <div class="grid-toolbar">
+                <h2 id="files-title">Uploaded files</h2>
+                <button id="btn-show-all" class="btn sm" type="button">Show all findings</button>
+            </div>
+            <div class="files-scroll">
+                <table class="files-table">
+                    <thead><tr><th>File</th><th>Findings</th><th>Uploaded</th><th aria-label="Actions"></th></tr></thead>
+                    <tbody id="uploads-container">
+                        <tr><td colspan="4"><div class="skeleton"></div></td></tr>
+                    </tbody>
+                </table>
             </div>
         </section>
-    </main>
+    </div>
 
-    <!-- Toast container -->
-    <div id="toast-container"></div>
+    <!-- Completion per category -->
+    <div id="section-progress" class="grid sectiongap" aria-label="Completion by category"></div>
+
+    <!-- Findings grid -->
+    <section class="card sectiongap" aria-labelledby="table-title">
+        <div class="grid-toolbar">
+            <div class="row">
+                <h2 id="table-title">All findings</h2>
+                <span class="badge info" id="total-count">0 findings</span>
+            </div>
+            <button id="btn-clear-filters" class="btn sm ghost" type="button">Clear filters</button>
+        </div>
+
+        <div id="bulk-edit-bar" class="bulk-bar" hidden>
+            <strong id="bulk-selected-count">0 selected</strong>
+            <label class="muted" for="bulk-field">Set</label>
+            <select id="bulk-field" class="select-field">
+                <option value="">Choose column…</option>
+                <option value="category">Category</option>
+                <option value="task_description">Description of the Task</option>
+                <option value="vendor_recommendation">Vendor Recommendation</option>
+                <option value="verification_cli">Suggested Verification CLI</option>
+                <option value="total_nodes_impacted">Total Nodes</option>
+                <option value="delivered_on">Delivered On</option>
+                <option value="completion_date">Completetion Date</option>
+                <option value="pending_with">Pending with</option>
+                <option value="comment">Comment</option>
+                <option value="owner">Owner</option>
+            </select>
+            <label class="muted" for="bulk-value">to</label>
+            <input type="text" id="bulk-value" class="search" placeholder="Value">
+            <button class="btn primary sm" type="button" onclick="applyBulkEdit()">Apply to selected</button>
+            <button class="btn ghost sm" type="button" onclick="clearSelection()">Cancel</button>
+        </div>
+
+        <div class="grid-scroll">
+            <table id="findings-table" class="advanced-grid">
+                <thead><tr class="head-row"></tr></thead>
+                <tbody id="findings-body">
+                    <tr><td colspan="23"><div class="skeleton"></div><div class="skeleton"></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+__SHELL_CLOSE__
 
     <script>
         window.API_BASE = "__API_BASE__";

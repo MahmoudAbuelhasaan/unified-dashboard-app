@@ -14,11 +14,15 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
+# bsdtar: opens the .rar / .zip reports uploaded on the Huawei dashboard
+RUN apt-get update && apt-get install -y --no-install-recommends libarchive-tools \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=builder /install /usr/local
 
 COPY .env .
 COPY app/ ./app/
 
-EXPOSE 5050
+EXPOSE 5051
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "5050"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "5051"]

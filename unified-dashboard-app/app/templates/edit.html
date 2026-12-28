@@ -1,147 +1,141 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Edit Finding — __TITLE__ Dashboard">
-    <title>Edit Finding — __TITLE__ Dashboard</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/style.css">
+    __HEAD__
+    <title>Finding details · __TITLE__</title>
 </head>
 <body>
-    <!-- Header -->
-    <header id="app-header">
-        <div class="header-left">
-            <a href="__SECTION_BASE__" class="back-link" title="Back to dashboard">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                    <path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </a>
-            <a href="/" class="logo" title="Home">
-                <img src="/static/coap1.png" alt="Logo" class="logo-img">
-            </a>
-            <h1>Edit Finding — __TITLE__</h1>
-            <nav class="main-nav">__NAV__</nav>
-        </div>
-        <div class="header-right">
-            <span class="badge" id="finding-id-badge">—</span>
-        </div>
-    </header>
-
-    <main class="edit-main">
-        <div class="glass-card edit-card">
-            <div class="edit-card-header">
-                <h2>Finding Details</h2>
-                <div class="edit-card-actions">
-                    <button class="btn btn-danger" id="btn-delete" onclick="deleteFinding()">
-                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                            <path d="M2 4h10M5 4V3a1 1 0 011-1h2a1 1 0 011 1v1M9 7v4M5 7v4M3 4l.7 7.3a1 1 0 001 .7h4.6a1 1 0 001-.7L11 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        Delete
-                    </button>
-                </div>
+__SHELL_OPEN__
+    <form id="edit-form" novalidate>
+        <div class="pagehead">
+            <div style="min-width:0">
+                <div class="eyebrow" id="finding-eyebrow">Finding</div>
+                <h1 id="finding-title">Loading…</h1>
             </div>
-
-            <form id="edit-form" onsubmit="saveFinding(event)">
-                <!-- Parsed Fields Section -->
-                <div class="form-section">
-                    <div class="form-section-title">Parsed from PDF</div>
-
-                    <div class="form-row">
-                        <label for="field-vendor">Vendor</label>
-                        <input type="text" id="field-vendor" name="vendor">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-domain">Domain</label>
-                        <input type="text" id="field-domain" name="domain">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-category">Category</label>
-                        <input type="text" id="field-category" name="category">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-lcs_recommendation">LCS Recommendation Provided</label>
-                        <input type="text" id="field-lcs_recommendation" name="lcs_recommendation">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-action_required">Action Required</label>
-                        <select id="field-action_required" name="action_required">
-                            <option value="">-- Choose --</option>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Editable Fields Section -->
-                <div class="form-section">
-                    <div class="form-section-title">Tracking Information</div>
-
-                    <div class="form-row">
-                        <label for="field-total_nodes_impacted">Total Nodes / Components Impacted</label>
-                        <input type="text" id="field-total_nodes_impacted" name="total_nodes_impacted">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-percentage_progress">Percentage / Progress</label>
-                        <input type="text" id="field-percentage_progress" name="percentage_progress">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-percent_complete">% Complete</label>
-                        <input type="text" id="field-percent_complete" name="percent_complete">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-delivered_on">Delivered On</label>
-                        <input type="text" id="field-delivered_on" name="delivered_on">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-completion_date">Completetion Date</label>
-                        <input type="text" id="field-completion_date" name="completion_date">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-pending_with">Pending with</label>
-                        <input type="text" id="field-pending_with" name="pending_with">
-                    </div>
-
-                    <div class="form-row">
-                        <label for="field-comment">Comment</label>
-                        <textarea id="field-comment" name="comment" rows="4"></textarea>
-                    </div>
-                </div>
-
-                <!-- Actions -->
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary" id="btn-save">
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                            <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        Save Changes
-                    </button>
-                    <a href="__SECTION_BASE__" class="btn btn-ghost">Cancel</a>
-                </div>
-            </form>
+            <div class="row">
+                <a class="btn" id="btn-nodes" href="#">▤ Open nodes</a>
+                <button class="btn danger" id="btn-delete" type="button">✕ Delete finding</button>
+                <button class="btn primary" id="btn-save" type="submit">✓ Save changes</button>
+            </div>
         </div>
-    </main>
 
-    <!-- Toast container -->
-    <div id="toast-container"></div>
+        <div class="grid">
+            <!-- Form -->
+            <section class="card span8" aria-label="Finding fields">
+                <div class="form-section">
+                    <h2>Parsed from PDF</h2>
+                    <div class="form-grid">
+                        <div class="field"><label for="field-finding_ref">ID</label>
+                            <input type="text" id="field-finding_ref" name="finding_ref"></div>
+                        <div class="field"><label for="field-severity">Severity</label>
+                            <select id="field-severity" name="severity" class="select-field">
+                                <option value="">None</option>
+                                <option value="Critical">Critical</option>
+                                <option value="Major">Major</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Minor">Minor</option>
+                                <option value="Low">Low</option>
+                            </select></div>
+                        <div class="field"><label for="field-vendor">Vendor</label>
+                            <input type="text" id="field-vendor" name="vendor"></div>
+                        <div class="field"><label for="field-domain">Domain</label>
+                            <input type="text" id="field-domain" name="domain"></div>
+                        <div class="field"><label for="field-category">Category</label>
+                            <input type="text" id="field-category" name="category"></div>
+                        <div class="field"><label for="field-action_required">Action Required</label>
+                            <select id="field-action_required" name="action_required" class="select-field">
+                                <option value="">Not set</option>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select></div>
+                        <div class="field wide"><label for="field-lcs_recommendation">Subject</label>
+                            <input type="text" id="field-lcs_recommendation" name="lcs_recommendation"></div>
+                        <div class="field wide"><label for="field-finding_text">Task Text</label>
+                            <textarea id="field-finding_text" name="finding_text" rows="8"></textarea></div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h2>Task details <small>· AI generated, editable</small></h2>
+                    <div class="form-grid">
+                        <div class="field wide"><label for="field-task_description">Description of the Task</label>
+                            <textarea id="field-task_description" name="task_description" rows="3"></textarea></div>
+                        <div class="field wide"><label for="field-vendor_recommendation">Vendor Recommendation</label>
+                            <textarea id="field-vendor_recommendation" name="vendor_recommendation" rows="3"></textarea></div>
+                        <div class="field"><label for="field-verification_cli">Suggested Verification CLI</label>
+                            <textarea id="field-verification_cli" name="verification_cli" rows="4" style="font-family:ui-monospace,monospace"></textarea></div>
+                        <div class="field"><label for="field-proposed_cli">Proposed CLI</label>
+                            <textarea id="field-proposed_cli" name="proposed_cli" rows="4" style="font-family:ui-monospace,monospace"></textarea></div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h2>Tracking</h2>
+                    <div class="form-grid">
+                        <div class="field"><label for="field-status">Status</label>
+                            <select id="field-status" name="status" class="select-field" aria-describedby="status-help">
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                            <small id="status-help">Editable when the finding has no nodes.</small></div>
+                        <div class="field"><label for="field-owner">Owner</label>
+                            <input type="text" id="field-owner" name="owner"></div>
+                        <div class="field"><label for="field-total_nodes_impacted">Total Nodes / Components Impacted</label>
+                            <input type="text" id="field-total_nodes_impacted" name="total_nodes_impacted"></div>
+                        <div class="field"><label for="field-percentage_progress">Percentage / Progress</label>
+                            <input type="text" id="field-percentage_progress" name="percentage_progress"></div>
+                        <div class="field"><label for="field-delivered_on">Delivered On</label>
+                            <input type="text" id="field-delivered_on" name="delivered_on"></div>
+                        <div class="field"><label for="field-completion_date">Completetion Date</label>
+                            <input type="text" id="field-completion_date" name="completion_date"></div>
+                        <div class="field wide"><label for="field-pending_with">Pending with</label>
+                            <input type="text" id="field-pending_with" name="pending_with"></div>
+                        <div class="field wide"><label for="field-comment">Comment</label>
+                            <textarea id="field-comment" name="comment" rows="4"></textarea></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Summary -->
+            <aside class="span4">
+                <section class="card sticky-side" aria-labelledby="summary-title">
+                    <h2 id="summary-title">Summary</h2>
+                    <div id="summary-status"></div>
+                    <div class="ops-progress-label"><span>% Complete</span><strong id="summary-pct">—</strong></div>
+                    <div class="progress" role="progressbar" aria-label="Percent complete" id="summary-bar"
+                         aria-valuemin="0" aria-valuemax="100"><span style="width:0%"></span></div>
+                    <dl class="ops-kv">
+                        <dt>Nodes</dt><dd id="summary-nodes">—</dd>
+                        <dt>Last modified</dt><dd id="summary-modified">—</dd>
+                        <dt>Uploaded</dt><dd id="summary-uploaded">—</dd>
+                        <dt>Record</dt><dd id="summary-id">—</dd>
+                    </dl>
+                    <p class="ops-note muted">% Complete and Last modified come from the nodes.
+                        Save to recalculate after editing progress.</p>
+                </section>
+            </aside>
+        </div>
+    </form>
+__SHELL_CLOSE__
 
     <script>
         const API = "__API_BASE__";
         const SECTION_BASE = "__SECTION_BASE__";
         const findingId = window.location.pathname.split('/').pop();
+        const FIELDS = [
+            'finding_ref', 'finding_text', 'vendor', 'domain', 'category', 'lcs_recommendation', 'severity',
+            'action_required', 'task_description', 'vendor_recommendation', 'verification_cli', 'proposed_cli',
+            'total_nodes_impacted', 'percentage_progress', 'delivered_on', 'completion_date',
+            'pending_with', 'comment', 'owner',
+        ];
 
-        document.addEventListener('DOMContentLoaded', loadFinding);
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('btn-nodes').href = `${SECTION_BASE}/nodes/${findingId}`;
+            document.getElementById('edit-form').addEventListener('submit', saveFinding);
+            document.getElementById('btn-delete').addEventListener('click', deleteFinding);
+            loadFinding();
+        });
 
         async function loadFinding() {
             try {
@@ -149,22 +143,50 @@
                 if (!res.ok) throw new Error('Finding not found');
                 const data = await res.json();
 
-                document.getElementById('finding-id-badge').textContent = `#${data.id}`;
-                document.title = `Edit: ${data.lcs_recommendation || 'Finding'} — __TITLE__ Dashboard`;
+                const ref = data.finding_ref || `#${data.id}`;
+                document.getElementById('finding-eyebrow').textContent = `Finding ${ref} · ${data.category || ''}`;
+                document.getElementById('finding-title').textContent = data.lcs_recommendation || 'Finding';
+                document.getElementById('crumb').textContent = `Finding ${ref}`;
+                document.title = `${ref} ${data.lcs_recommendation || ''} · __TITLE__`;
 
-                // Fill all fields
-                const fields = [
-                    'vendor', 'domain', 'category', 'lcs_recommendation', 'action_required',
-                    'total_nodes_impacted', 'percentage_progress', 'percent_complete',
-                    'delivered_on', 'completion_date', 'pending_with', 'comment'
-                ];
-                fields.forEach(f => {
+                // Keep a parsed severity that isn't in the list
+                const sev = document.getElementById('field-severity');
+                if (data.severity && ![...sev.options].some(o => o.value === data.severity)) {
+                    sev.add(new Option(data.severity, data.severity));
+                }
+                FIELDS.forEach(f => {
                     const el = document.getElementById(`field-${f}`);
                     if (el) el.value = data[f] || '';
                 });
+
+                // Summary
+                const pct = parseFloat((data.percent_complete || '0').replace('%', '')) || 0;
+                document.getElementById('summary-status').innerHTML = statusPill(data.status);
+                document.getElementById('summary-pct').textContent = data.percent_complete || '0%';
+                const bar = document.getElementById('summary-bar');
+                bar.setAttribute('aria-valuenow', pct);
+                bar.querySelector('span').style.width = `${pct}%`;
+                document.getElementById('summary-modified').textContent = formatDateTime(data.last_modified) || '—';
+                document.getElementById('summary-uploaded').textContent = formatDateTime(data.uploaded_at) || '—';
+                document.getElementById('summary-id').textContent = `#${data.id}`;
+
+                // Status follows the nodes when there are any; editable otherwise.
+                const statusEl = document.getElementById('field-status');
+                statusEl.value = data.status || 'Pending';
+                try {
+                    const nodes = await (await fetch(`${API}/findings/${findingId}/nodes`)).json();
+                    const count = Array.isArray(nodes) ? nodes.length : 0;
+                    const done = count ? nodes.filter(n => n.status === 'Completed').length : 0;
+                    statusEl.disabled = count > 0;
+                    document.getElementById('status-help').textContent = count
+                        ? 'Set from the nodes. Change node status on the Nodes page.'
+                        : 'Editable: this finding has no nodes.';
+                    document.getElementById('summary-nodes').textContent = count ? `${done} / ${count} completed` : 'None';
+                } catch (e) { statusEl.disabled = false; }
             } catch (err) {
-                showToast('Finding not found', 'error');
-                setTimeout(() => window.location.href = SECTION_BASE, 1500);
+                document.getElementById('finding-title').textContent = 'Finding not found';
+                showToast('Finding not found. Returning to the dashboard.', 'error');
+                setTimeout(() => window.location.href = SECTION_BASE, 2000);
             }
         }
 
@@ -172,60 +194,42 @@
             e.preventDefault();
             const btn = document.getElementById('btn-save');
             btn.disabled = true;
-            btn.innerHTML = '<span class="spinner"></span> Saving...';
+            btn.textContent = 'Saving…';
 
-            const form = document.getElementById('edit-form');
-            const formData = new FormData(form);
             const body = {};
-            formData.forEach((val, key) => body[key] = val);
-
+            new FormData(document.getElementById('edit-form')).forEach((val, key) => { body[key] = val; });
             try {
                 const res = await fetch(`${API}/findings/${findingId}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(body),
                 });
-                if (!res.ok) throw new Error('Save failed');
-                showToast('Changes saved successfully', 'success');
-                btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg> Saved!`;
-                setTimeout(() => {
-                    btn.disabled = false;
-                    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                        <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg> Save Changes`;
-                }, 1500);
+                if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Save failed');
+                showToast('Changes saved', 'success');
+                await loadFinding();
             } catch (err) {
-                showToast('Failed to save changes', 'error');
+                showToast(`Could not save: ${err.message}. Your edits are kept.`, 'error');
+            } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg> Save Changes`;
+                btn.textContent = '✓ Save changes';
             }
         }
 
         async function deleteFinding() {
-            if (!confirm('Delete this finding permanently?')) return;
+            const ok = await confirmDialog({
+                title: 'Delete this finding?',
+                message: 'The finding, its nodes and command history will be removed. This cannot be undone.',
+                confirmText: 'Delete finding', danger: true,
+            });
+            if (!ok) return;
             try {
-                await fetch(`${API}/findings/${findingId}`, { method: 'DELETE' });
-                showToast('Finding deleted', 'info');
+                const res = await fetch(`${API}/findings/${findingId}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error();
+                showToast('Finding deleted', 'success');
                 setTimeout(() => window.location.href = SECTION_BASE, 800);
             } catch (err) {
-                showToast('Failed to delete', 'error');
+                showToast('Failed to delete finding', 'error');
             }
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = `toast ${type}`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.classList.add('fade-out');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
         }
     </script>
 </body>

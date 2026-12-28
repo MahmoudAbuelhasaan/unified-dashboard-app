@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    __HEAD__
+    <title>Nodes · __TITLE__</title>
+</head>
+<body>
+__SHELL_OPEN__
+    <!-- Heading + contextual subheader -->
+    <div class="ops-heading">
+        <div style="min-width:0">
+            <div class="eyebrow" id="finding-eyebrow">Finding</div>
+            <h1 id="finding-title">Loading…</h1>
+        </div>
+        <a class="btn" id="btn-details" href="#">◧ Finding details</a>
+    </div>
+    <div class="ops-context" aria-label="Finding state">
+        <div class="row" id="context-left"><span class="skeleton" style="width:200px;margin:0"></span></div>
+        <div class="row muted" id="context-right"></div>
+    </div>
+
+    <!-- Top: run command + AI proposed CLI -->
+    <div class="grid">
+        <section class="card span6" aria-labelledby="run-title">
+            <h2 id="run-title">Running command</h2>
+            <label class="muted" for="cmd" style="font-size:12px">Commands, one per line</label>
+            <textarea id="cmd" class="cmd-box" placeholder="show version"></textarea>
+            <div class="row" style="justify-content:space-between;margin-top:8px">
+                <small id="selected-hint">0 nodes selected</small>
+                <button class="btn primary" id="btn-run" type="button">▶ Submit &amp; run</button>
+            </div>
+        </section>
+
+        <section class="card span6" aria-labelledby="ai-title">
+            <h2 id="ai-title">Proposed CLI <small>· AI generated</small></h2>
+            <pre class="ops-code" id="ai-cli" style="min-height:84px;white-space:pre-wrap">—</pre>
+            <div class="row" style="justify-content:space-between;margin-top:8px">
+                <small class="muted">Review suggested commands before running.</small>
+                <div class="row">
+                    <button class="btn sm ghost" id="btn-copy-ai" type="button" aria-label="Copy proposed CLI">⧉ Copy</button>
+                    <button class="btn sm" id="btn-use-ai" type="button">Use this CLI</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Middle: node list + output -->
+    <div class="grid sectiongap">
+        <section class="card ops-list span7 nodes-list-card" aria-labelledby="nodes-title">
+            <div class="ops-toolbar">
+                <h2 id="nodes-title" style="font-size:15px;margin:0">Nodes</h2>
+                <label class="muted" for="node-search" style="font-size:12px">Search</label>
+                <input id="node-search" class="search" type="search" placeholder="Node name or IP">
+                <div class="ops-segments" role="group" aria-label="Filter by status" id="status-segments">
+                    <button class="btn sm" type="button" data-status="" aria-pressed="true">All</button>
+                    <button class="btn sm" type="button" data-status="Pending" aria-pressed="false">Pending</button>
+                    <button class="btn sm" type="button" data-status="In Progress" aria-pressed="false">In Progress</button>
+                    <button class="btn sm" type="button" data-status="Completed" aria-pressed="false">Completed</button>
+                </div>
+            </div>
+            <div class="ops-table-scroll">
+                <table class="ops-table" id="node-table">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="select-all-nodes" aria-label="Select all shown nodes"></th>
+                            <th data-key="node_name" aria-sort="none"><button class="ag-sort" type="button">Node<span aria-hidden="true">↕</span></button></th>
+                            <th>IP</th>
+                            <th data-key="status" aria-sort="none"><button class="ag-sort" type="button">Status<span aria-hidden="true">↕</span></button></th>
+                            <th>Command</th>
+                            <th data-key="modified_at" aria-sort="none"><button class="ag-sort" type="button">Last modified<span aria-hidden="true">↕</span></button></th>
+                        </tr>
+                    </thead>
+                    <tbody id="nodes-body">
+                        <tr><td colspan="6"><div class="skeleton"></div><div class="skeleton"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="ops-list-footer" id="list-footer" aria-live="polite"></div>
+        </section>
+
+        <!-- Output of the clicked node -->
+        <section class="card span5" aria-labelledby="output-title">
+            <h2 id="output-title">Command output <small id="output-node"></small></h2>
+            <div class="ops-command" id="output-head" hidden>
+                <code id="output-cmd"></code>
+                <small id="output-meta"></small>
+            </div>
+            <pre class="ops-code output" id="output" aria-live="polite">Select a node to see its output.</pre>
+        </section>
+    </div>
+
+    <!-- Source tables from the PDF -->
+    <details class="card sectiongap pdf-tables">
+        <summary>Tables from the PDF</summary>
+        <div id="tables-container"><div class="skeleton"></div></div>
+    </details>
+__SHELL_CLOSE__
+
+    <script>
+        const API = "__API_BASE__";
+        const SECTION_BASE = "__SECTION_BASE__";
+        const findingId = window.location.pathname.split('/').pop();
+        const STATUSES = ['Pending', 'In Progress', 'Completed'];
+        const MAX_PARALLEL = 5;
+
+        let nodes = [];
+        let finding = null;
+        let selectedNodeId = null;             // node shown in the output panel
+        const checked = new Set();             // selection survives filters
+        const progress = {};                   // node id → {state, text, command}
+        const sortState = { key: null, dir: 1 };
+        const filter = { q: '', status: '' };
+
+        const body = document.getElementById('nodes-body');
+        const cmdInput = document.getElementById('cmd');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('btn-details').href = `${SECTION_BASE}/edit/${findingId}`;
+            document.getElementById('btn-run').addEventListener('click', runSelected);
+            document.getElementById('btn-use-ai').addEventListener('click', () => {
+                const cli = finding && finding.proposed_cli;
+                if (cli) { cmdInput.value = cli; cmdInput.focus(); }
+                else showToast('No proposed CLI for this finding yet', 'warning');
+            });
+            document.getElementById('btn-copy-ai').addEventListener('click', async () => {
+                const cli = finding && finding.proposed_cli;
+                if (!cli) return showToast('Nothing to copy', 'warning');
+                try { await navigator.clipboard.writeText(cli); showToast('Copied', 'success'); }
+                catch (e) { showToast('Copy failed', 'error'); }
+            });
+            document.getElementById('select-all-nodes').addEventListener('change', (e) => {
+                visibleNodes().forEach(n => e.target.checked ? checked.add(n.id) : checked.delete(n.id));
+                renderNodes();
+            });
+            document.getElementById('node-search').addEventListener('input', (e) => {
+                filter.q = e.target.value.trim().toLowerCase();
+                renderNodes();
+            });
+            document.querySelectorAll('#status-segments .btn').forEach(b => b.addEventListener('click', () => {
+                filter.status = b.dataset.status;
+                document.querySelectorAll('#status-segments .btn').forEach(x =>
+                    x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+                renderNodes();
+            }));
+            document.querySelectorAll('#node-table th[data-key] .ag-sort').forEach(btn => btn.addEventListener('click', () => {
+                const key = btn.parentElement.dataset.key;
+                sortState.dir = sortState.key === key ? -sortState.dir : 1;
+                sortState.key = key;
+                renderNodes();
+            }));
+
+            loadFinding();
+            loadNodes();
+            loadTables();
+        });
+
+        // ─── Data ───────────────────────────────────────────────────
+        async function loadFinding() {
+            try {
+                const res = await fetch(`${API}/findings/${findingId}`);
+                if (!res.ok) throw new Error();
+                finding = await res.json();
+                const ref = finding.finding_ref || `#${finding.id}`;
+                document.getElementById('finding-eyebrow').textContent = `Finding ${ref} · ${finding.category || ''}`;
+                document.getElementById('finding-title').textContent = finding.lcs_recommendation || 'Finding';
+                document.getElementById('crumb').textContent = `Nodes · ${ref}`;
+                document.title = `Nodes ${ref} · __TITLE__`;
+                document.getElementById('ai-cli').textContent = finding.proposed_cli || 'No proposed CLI yet. Run AI analysis on the dashboard.';
+                document.getElementById('context-right').innerHTML =
+                    `${severityPill(finding.severity)}<span>${escapeHtml(finding.domain || '')}</span><span>${escapeHtml(finding.vendor || '')}</span>`;
+                renderContext();
+            } catch (err) {
+                document.getElementById('finding-title').textContent = 'Finding not found';
+                document.getElementById('context-left').innerHTML = '<span class="error">✕ This finding could not be loaded.</span>';
+            }
+        }
+
+        async function loadNodes() {
+            try {
+                const res = await fetch(`${API}/findings/${findingId}/nodes`);
+                if (!res.ok) throw new Error();
+                nodes = await res.json();
+                renderNodes();
+                renderSummary();
+            } catch (err) {
+                body.innerHTML = '<tr><td colspan="6"><div class="alert error">✕ Could not load nodes. Refresh to try again.</div></td></tr>';
+            }
+        }
+
+        async function updateNode(id, changes) {
+            try {
+                const res = await fetch(`${API}/nodes/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(changes),
+                });
+                if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Save failed');
+                const updated = await res.json();
+                nodes = nodes.map(n => n.id === id ? updated : n);
+                renderNodes();
+                renderSummary();
+                loadFinding();
+                showToast('Node saved', 'success');
+            } catch (err) {
+                showToast(err.message, 'error');
+                renderNodes();
+            }
+        }
+
+        // ─── Summary + context ──────────────────────────────────────
+        function counts() {
+            const c = { 'Pending': 0, 'In Progress': 0, 'Completed': 0 };
+            nodes.forEach(n => { c[n.status] = (c[n.status] || 0) + 1; });
+            return c;
+        }
+
+        function renderSummary() { renderContext(); }
+
+        // Summary strip: status, completed count + %, last modified
+        function renderContext() {
+            if (!finding) return;
+            const c = counts();
+            const pct = nodes.length ? Math.round(c['Completed'] / nodes.length * 100) : 0;
+            document.getElementById('context-left').innerHTML = `
+                ${statusPill(finding.status)}
+                <span>Completed: ${c['Completed']} / ${nodes.length} (${pct}%)</span>
+                <span class="ops-pill info">◐ In Progress ${c['In Progress']}</span>
+                <span class="ops-pill neutral">○ Pending ${c['Pending']}</span>
+                ${finding.last_modified ? `<span class="muted">Last modified ${escapeHtml(formatDateTime(finding.last_modified))}</span>` : ''}`;
+        }
+
+        // ─── Node list ──────────────────────────────────────────────
+        function visibleNodes() {
+            let rows = nodes.filter(n =>
+                (!filter.status || n.status === filter.status) &&
+                (!filter.q || (n.node_name || '').toLowerCase().includes(filter.q) || (n.ip || '').includes(filter.q)));
+            if (sortState.key) {
+                const k = sortState.key;
+                rows = [...rows].sort((a, b) => {
+                    const x = a[k] || '', y = b[k] || '';
+                    if (!x) return y ? 1 : 0;
+                    if (!y) return -1;
+                    return (x < y ? -1 : x > y ? 1 : 0) * sortState.dir;
+                });
+            }
+            return rows;
+        }
+
+        function renderNodes() {
+            document.querySelectorAll('#node-table th[data-key]').forEach(th => {
+                const active = th.dataset.key === sortState.key;
+                th.setAttribute('aria-sort', active ? (sortState.dir > 0 ? 'ascending' : 'descending') : 'none');
+                th.querySelector('.ag-sort span').textContent = active ? (sortState.dir > 0 ? '↑' : '↓') : '↕';
+            });
+
+            const rows = visibleNodes();
+            if (!nodes.length) {
+                body.innerHTML = '<tr><td colspan="6"><div class="empty">No nodes were found in this finding\'s PDF tables.</div></td></tr>';
+            } else if (!rows.length) {
+                body.innerHTML = '<tr><td colspan="6"><div class="empty">No nodes match the search or status filter.</div></td></tr>';
+            } else {
+                body.innerHTML = rows.map(n => {
+                    const p = progress[n.id] || lastRunProgress(n);
+                    return `
+                    <tr data-id="${n.id}" class="${n.id === selectedNodeId ? 'selected' : ''}">
+                        <td><input type="checkbox" class="node-check" value="${n.id}" ${checked.has(n.id) ? 'checked' : ''}
+                                   aria-label="Select ${escapeHtml(n.node_name)}"></td>
+                        <td><button class="ops-row-button" type="button" data-show="${n.id}">${escapeHtml(n.node_name)}</button></td>
+                        <td><input type="text" class="node-ip" value="${escapeHtml(n.ip)}" placeholder="Not found"
+                                   data-id="${n.id}" aria-label="IP of ${escapeHtml(n.node_name)}"></td>
+                        <td><select class="node-status select-field" data-id="${n.id}" aria-label="Status of ${escapeHtml(n.node_name)}">
+                                ${STATUSES.map(s => `<option ${s === n.status ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select></td>
+                        <td>${runPill(p)}</td>
+                        <td>${n.modified_at ? escapeHtml(formatDateTime(n.modified_at)) : '—'}</td>
+                    </tr>`;
+                }).join('');
+            }
+
+            body.querySelectorAll('.node-check').forEach(cb => cb.addEventListener('change', () => {
+                cb.checked ? checked.add(+cb.value) : checked.delete(+cb.value);
+                updateSelectionInfo();
+            }));
+            body.querySelectorAll('.node-status').forEach(sel =>
+                sel.addEventListener('change', () => updateNode(+sel.dataset.id, { status: sel.value })));
+            body.querySelectorAll('.node-ip').forEach(inp =>
+                inp.addEventListener('change', () => updateNode(+inp.dataset.id, { ip: inp.value })));
+            body.querySelectorAll('tr[data-id]').forEach(tr => tr.addEventListener('click', (e) => {
+                if (e.target.closest('input, select')) return;
+                showOutput(+tr.dataset.id);
+            }));
+            updateSelectionInfo();
+        }
+
+        function runPill(p) {
+            const map = { idle: 'neutral', queued: 'neutral', running: 'info', done: 'success', failed: 'error' };
+            const icon = { idle: '', queued: '…', running: '◐', done: '✓', failed: '✕' }[p.state];
+            if (p.state === 'idle') return '<span class="muted">—</span>';
+            return `<span class="ops-pill ${map[p.state]}">${icon} ${escapeHtml(p.text)}</span>`;
+        }
+
+        function lastRunProgress(n) {
+            if (!n.last_run_at) return { state: 'idle', text: '' };
+            const failed = (n.last_output || '').startsWith('ERROR:');
+            return { state: failed ? 'failed' : 'done', text: failed ? 'Failed' : 'Done' };
+        }
+
+        function updateSelectionInfo() {
+            const shown = visibleNodes();
+            const hidden = [...checked].filter(id => !shown.some(n => n.id === id)).length;
+            document.getElementById('selected-hint').textContent =
+                `${checked.size} node${checked.size !== 1 ? 's' : ''} selected`;
+            document.getElementById('list-footer').textContent =
+                `Showing ${shown.length} of ${nodes.length} nodes · ${checked.size} selected` +
+                (hidden ? ` (${hidden} hidden by the filter)` : '');
+            const all = document.getElementById('select-all-nodes');
+            all.checked = shown.length > 0 && shown.every(n => checked.has(n.id));
+        }
+
+        // ─── Output ─────────────────────────────────────────────────
+        function showOutput(id) {
+            selectedNodeId = id;
+            body.querySelectorAll('tr[data-id]').forEach(tr => tr.classList.toggle('selected', +tr.dataset.id === id));
+            const n = nodes.find(x => x.id === id);
+            if (!n) return;
+            const p = progress[id];
+            document.getElementById('output-node').textContent = `· ${n.node_name}${n.ip ? ' (' + n.ip + ')' : ''}`;
+            const head = document.getElementById('output-head');
+            const out = document.getElementById('output');
+
+            if (p && (p.state === 'running' || p.state === 'queued')) {
+                head.hidden = false;
+                document.getElementById('output-cmd').textContent = `${n.node_name}> ${(p.command || '').split('\n').join(' ; ')}`;
+                document.getElementById('output-meta').textContent = p.text;
+                out.textContent = 'Waiting for output…';
+                return;
+            }
+            if (!n.last_run_at) {
+                head.hidden = true;
+                out.textContent = 'No command has been run on this node yet.';
+                return;
+            }
+            head.hidden = false;
+            document.getElementById('output-cmd').textContent = `${n.node_name}> ${(n.last_command || '').split('\n').join(' ; ')}`;
+            document.getElementById('output-meta').textContent = formatDateTime(n.last_run_at);
+            out.textContent = n.last_output || '(no output)';   // plain text only
+        }
+
+        // ─── Run on selected nodes ──────────────────────────────────
+        async function runSelected() {
+            const command = cmdInput.value.trim();
+            const ids = [...checked];
+            if (!command) { showToast('Type a command first', 'warning'); cmdInput.focus(); return; }
+            if (!ids.length) { showToast('Select at least one node', 'warning'); return; }
+
+            const runnable = ids.filter(id => (nodes.find(n => n.id === id) || {}).ip);
+            ids.filter(id => !runnable.includes(id)).forEach(id => { progress[id] = { state: 'failed', text: 'No IP' }; });
+            if (!runnable.length) { renderNodes(); showToast('None of the selected nodes has an IP', 'error'); return; }
+
+            const ok = await confirmDialog({
+                title: `Run on ${runnable.length} node${runnable.length !== 1 ? 's' : ''}?`,
+                message: `The command will run over SSH on the selected nodes:\n${command}`,
+                confirmText: 'Run command',
+            });
+            if (!ok) return;
+
+            runnable.forEach(id => { progress[id] = { state: 'queued', text: 'Queued', command }; });
+            renderNodes();
+            if (!selectedNodeId) showOutput(runnable[0]);
+
+            const btn = document.getElementById('btn-run');
+            btn.disabled = true;
+            btn.textContent = 'Running…';
+            const queue = [...runnable];
+            const worker = async () => { while (queue.length) await runOne(queue.shift(), command); };
+            await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL, queue.length) }, worker));
+            btn.disabled = false;
+            btn.textContent = '▶ Submit & run';
+
+            const failed = runnable.filter(id => progress[id].state === 'failed').length;
+            showToast(`Finished on ${runnable.length - failed} of ${runnable.length} nodes`, failed ? 'warning' : 'success');
+        }
+
+        async function runOne(id, command) {
+            progress[id] = { state: 'running', text: 'Running', command };
+            renderNodes();
+            if (id === selectedNodeId) showOutput(id);
+            try {
+                const res = await fetch(`${API}/nodes/${id}/run`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ command }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const n = nodes.find(x => x.id === id);
+                    Object.assign(n, {
+                        last_command: command, last_output: `ERROR: ${data.detail || 'Command failed'}`,
+                        last_run_at: new Date().toISOString(),
+                    });
+                    progress[id] = { state: 'failed', text: 'Failed' };
+                } else {
+                    nodes = nodes.map(n => n.id === id ? data : n);
+                    progress[id] = { state: 'done', text: 'Done' };
+                }
+            } catch (err) {
+                progress[id] = { state: 'failed', text: 'Failed' };
+            }
+            renderNodes();
+            if (id === selectedNodeId) showOutput(id);
+        }
+
+        // ─── PDF tables ─────────────────────────────────────────────
+        async function loadTables() {
+            const box = document.getElementById('tables-container');
+            try {
+                const res = await fetch(`${API}/findings/${findingId}/tables`);
+                const data = await res.json();
+                box.innerHTML = (data.tables || []).length
+                    ? data.tables.map(renderTable).join('')
+                    : '<div class="empty">No tables found. Upload the PDF again if it was uploaded before tables were stored.</div>';
+            } catch (err) {
+                box.innerHTML = '<div class="alert error">✕ Could not load the PDF tables.</div>';
+            }
+        }
+
+        function renderTable(t) {
+            const [head, ...rows] = t.rows;
+            const width = Math.max(...t.rows.map(r => r.length));
+            const pad = r => [...r, ...Array(width - r.length).fill('')];
+            return `
+                <div class="pdf-table-block">
+                    ${t.caption ? `<h3>${escapeHtml(t.caption)}</h3>` : ''}
+                    <div class="tablewrap">
+                        <table>
+                            <thead><tr><th>#</th>${pad(head).map(c => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>
+                            <tbody>${rows.map((r, i) =>
+                                `<tr><td>${i + 1}</td>${pad(r).map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`
+                            ).join('')}</tbody>
+                        </table>
+                    </div>
+                    <small>${rows.length} row${rows.length !== 1 ? 's' : ''}</small>
+                </div>`;
+        }
+    </script>
+</body>
+</html>

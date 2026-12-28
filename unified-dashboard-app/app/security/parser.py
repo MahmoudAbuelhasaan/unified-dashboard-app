@@ -9,6 +9,9 @@ import re
 from typing import List, Dict
 from pathlib import Path
 
+from ..audit.parser import extract_report_date
+from ..pdf_tables import page_text_with_tables, tables_in, prose_text
+
 
 def extract_audit_findings(pdf_path: str | Path) -> List[Dict[str, str]]:
     """
@@ -26,6 +29,7 @@ def extract_audit_findings(pdf_path: str | Path) -> List[Dict[str, str]]:
     """
     findings = []
     vendor = "Juniper"  # default
+    report_date = ""
 
     with pdfplumber.open(pdf_path) as pdf:
         if len(pdf.pages) > 0:
@@ -41,9 +45,14 @@ def extract_audit_findings(pdf_path: str | Path) -> List[Dict[str, str]]:
             elif "nokia" in cover_lower:
                 vendor = "Nokia"
 
+            # Report date from the first pages, before running headers are stripped.
+            head_text = "\n".join((p.extract_text() or "") for p in pdf.pages[:3])
+            report_date = extract_report_date(head_text)
+
         full_text = ""
+        table_store = []  # every PDF table; markers in full_text point here
         for i, page in enumerate(pdf.pages):
-            text = page.extract_text() or ""
+            text = page_text_with_tables(page, table_store)
             # Clean up running headers on this page
             text = re.sub(r'^\s*STC Unified Security.*Audit Report.*$', '', text, flags=re.MULTILINE | re.IGNORECASE)
             # Clean up standalone page numbers (usually at the very bottom or top of page)
@@ -124,6 +133,10 @@ def extract_audit_findings(pdf_path: str | Path) -> List[Dict[str, str]]:
             "severity": severity,
             "action_required": "",
             "total_nodes_impacted": total_nodes_impacted,
+            "delivered_on": report_date,
+            "node_tables": tables_in(section_text, table_store),
+            "finding_ref": section_num,
+            "finding_text": prose_text(section_text),
         })
 
     return findings

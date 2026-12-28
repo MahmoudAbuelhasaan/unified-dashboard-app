@@ -28,7 +28,7 @@ if _dev_mode:
 else:
     DATABASE_URL = os.getenv("PROD_DB_URL", "postgresql+asyncpg://postgres:hpostG%40f54tN@10.23.90.148:5432/peshdb")
 
-engine = create_async_engine(DATABASE_URL, echo=False)
+engine = create_async_engine(DATABASE_URL, echo=False, pool_pre_ping=True, pool_recycle=300)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 Base = declarative_base()
